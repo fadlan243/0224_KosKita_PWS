@@ -1,0 +1,133 @@
+const { Pembayaran, Penghuni, User, Kamar } = require('../models');
+
+exports.getAll = async (req, res, next) => {
+  try {
+    const { status, bulan, tahun } = req.query;
+    const where = {};
+    if (status) where.status = status;
+    if (bulan) where.bulan = bulan;
+    if (tahun) where.tahun = tahun;
+
+    const includePenghuni = {
+      model: Penghuni,
+      include: [
+        { model: User, attributes: ['id', 'nama', 'email'] },
+        { model: Kamar, attributes: ['id', 'nomorKamar', 'tipe'] },
+      ],
+    };
+    if (req.user.role === 'Penghuni') {
+      includePenghuni.where = { userId: req.user.id };
+    }
+
+    const data = await Pembayaran.findAll({
+      where,
+      include: [includePenghuni],
+      order: [['tahun', 'DESC'], ['bulan', 'DESC']],
+    });
+    return res.status(200).json({ data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getById = async (req, res, next) => {
+  try {
+    const data = await Pembayaran.findByPk(req.params.id, {
+      include: [{ model: Penghuni, include: [{ model: User, attributes: ['id', 'nama', 'email'] }] }],
+    });
+    if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
+    if (req.user.role === 'Penghuni' && data.Penghuni.userId !== req.user.id) {
+      return res.status(403).json({ message: 'Akses ditolak' });
+    }
+    return res.status(200).json({ data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.create = async (req, res, next) => {
+  try {
+    const { penghuniId, bulan, tahun, jumlah } = req.body;
+    if (!penghuniId || !bulan || !tahun || !jumlah) {
+      return res.status(400).json({ message: 'penghuniId, bulan, tahun, dan jumlah wajib diisi' });
+    }
+    const exists = await Pembayaran.findOne({ where: { penghuniId, bulan, tahun } });
+    if (exists) {
+      return res.status(409).json({ message: 'Tagihan untuk bulan dan tahun tersebut sudah ada' });
+    }
+    const data = await Pembayaran.create({
+      penghuniId,
+      bulan,
+      tahun,
+      jumlah,
+      status: 'Belum',
+    });
+    return res.status(201).json({ message: 'Tagihan berhasil dibuat', data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.update = async (req, res, next) => {
+  try {
+    const data = await Pembayaran.findByPk(req.params.id);
+    if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
+    const { bulan, tahun, jumlah, status } = req.body;
+    await data.update({
+      bulan: bulan ?? data.bulan,
+      tahun: tahun ?? data.tahun,
+      jumlah: jumlah ?? data.jumlah,
+      status: status ?? data.status,
+    });
+    return res.status(200).json({ message: 'Tagihan berhasil diperbarui', data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.remove = async (req, res, next) => {
+  try {
+    const data = await Pembayaran.findByPk(req.params.id);
+    if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
+    await data.destroy();
+    return res.status(200).json({ message: 'Tagihan berhasil dihapus' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.uploadBukti = async (req, res, next) => {
+  try {
+    const data = await Pembayaran.findByPk(req.params.id, { include: [Penghuni] });
+    if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
+    if (data.Penghuni.userId !== req.user.id) {
+      return res.status(403).json({ message: 'Akses ditolak' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ message: 'File bukti transfer wajib diunggah' });
+    }
+    await data.update({
+      buktiPath: `/uploads/${req.file.filename}`,
+      tanggalBayar: new Date(),
+      status: 'Menunggu',
+    });
+    return res.status(200).json({ message: 'Bukti transfer berhasil diunggah', data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.verifikasi = async (req, res, next) => {
+  try {
+    const data = await Pembayaran.findByPk(req.params.id);
+    if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
+    const { status } = req.body; // 'Lunas' atau 'Belum'
+    if (!['Lunas', 'Belum'].includes(status)) {
+      return res.status(400).json({ message: 'Status verifikasi harus Lunas atau Belum' });
+    }
+    await data.update({ status });
+    return res.status(200).json({ message: `Pembayaran berhasil diubah menjadi ${status}`, data });
+  } catch (err) {
+    next(err);
+  }
+};
