@@ -1,0 +1,157 @@
+const { Op } = require('sequelize');
+const { sequelize, Penghuni, Kamar, User } = require('../models');
+
+const userAttrs = ['id', 'nama', 'email', 'role'];
+
+exports.getAll = async (req, res, next) => {
+  try {
+    const { q, status } = req.query;
+    const where = {};
+    if (status) where.status = status;
+    if (req.user.role === 'Penghuni') where.userId = req.user.id;
+    if (q) {
+      where[Op.or] = [{ noHp: { [Op.iLike]: `%${q}%` } }];
+    }
+    const data = await Penghuni.findAll({
+      where,
+      include: [
+        { model: User, attributes: userAttrs },
+        { model: Kamar },
+      ],
+      order: [['id', 'DESC']],
+    });
+    return res.status(200).json({ data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getById = async (req, res, next) => {
+  try {
+    const penghuni = await Penghuni.findByPk(req.params.id, {
+      include: [
+        { model: User, attributes: userAttrs },
+        { model: Kamar },
+      ],
+    });
+    if (!penghuni) return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
+    if (req.user.role === 'Penghuni' && penghuni.userId !== req.user.id) {
+      return res.status(403).json({ message: 'Akses ditolak' });
+    }
+    return res.status(200).json({ data: penghuni });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.create = async (req, res, next) => {
+  const t = await sequelize.transaction();
+  try {
+    const { userId, kamarId, noHp, tanggalMasuk } = req.body;
+    if (!userId || !kamarId || !noHp || !tanggalMasuk) {
+      await t.rollback();
+      return res.status(400).json({ message: 'userId, kamarId, noHp, dan tanggalMasuk wajib diisi' });
+    }
+    const kamar = await Kamar.findByPk(kamarId, { transaction: t });
+    if (!kamar || kamar.status !== 'Kosong') {
+      await t.rollback();
+      return res.status(409).json({ message: 'Kamar tidak tersedia atau sedang terisi/nonaktif' });
+    }
+    const existing = await Penghuni.findOne({ where: { userId }, transaction: t });
+    if (existing) {
+      await t.rollback();
+      return res.status(409).json({ message: 'User sudah terdaftar sebagai penghuni' });
+    }
+    const penghuni = await Penghuni.create(
+      { userId, kamarId, noHp, tanggalMasuk, status: 'Aktif' },
+      { transaction: t }
+    );
+    await kamar.update({ status: 'Terisi' }, { transaction: t });
+    await t.commit();
+    return res.status(201).json({ message: 'Penghuni berhasil ditambahkan', data: penghuni });
+  } catch (err) {
+    await t.rollback();
+    next(err);
+  }
+};
+
+exports.update = async (req, res, next) => {
+  const t = await sequelize.transaction();
+  try {
+    const penghuni = await Penghuni.findByPk(req.params.id, { transaction: t });
+    if (!penghuni) {
+      await t.rollback();
+      return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
+    }
+    const { kamarId, noHp, tanggalMasuk } = req.body;
+    if (kamarId && Number(kamarId) !== penghuni.kamarId) {
+      const kamarBaru = await Kamar.findByPk(kamarId, { transaction: t });
+      if (!kamarBaru || kamarBaru.status !== 'Kosong') {
+        await t.rollback();
+        return res.status(409).json({ message: 'Kamar tujuan tidak tersedia' });
+      }
+      await Kamar.update({ status: 'Kosong' }, { where: { id: penghuni.kamarId }, transaction: t });
+      await kamarBaru.update({ status: 'Terisi' }, { transaction: t });
+    }
+    await penghuni.update(
+      {
+        kamarId: kamarId ?? penghuni.kamarId,
+        noHp: noHp ?? penghuni.noHp,
+        tanggalMasuk: tanggalMasuk ?? penghuni.tanggalMasuk,
+      },
+      { transaction: t }
+    );
+    await t.commit();
+    return res.status(200).json({ message: 'Data penghuni berhasil diperbarui', data: penghuni });
+  } catch (err) {
+    await t.rollback();
+    next(err);
+  }
+};
+
+exports.tandaiKeluar = async (req, res, next) => {
+  const t = await sequelize.transaction();
+  try {
+    const penghuni = await Penghuni.findByPk(req.params.id, { transaction: t });
+    if (!penghuni) {
+      await t.rollback();
+      return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
+    }
+    const { tanggalKeluar } = req.body;
+    if (!tanggalKeluar) {
+      await t.rollback();
+      return res.status(400).json({ message: 'tanggalKeluar wajib diisi' });
+    }
+    if (new Date(tanggalKeluar) < new Date(penghuni.tanggalMasuk)) {
+      await t.rollback();
+      return res.status(400).json({ message: 'Tanggal keluar tidak boleh lebih awal dari tanggal masuk' });
+    }
+    await penghuni.update({ status: 'Keluar', tanggalKeluar }, { transaction: t });
+    await Kamar.update({ status: 'Kosong' }, { where: { id: penghuni.kamarId }, transaction: t });
+    await t.commit();
+    return res.status(200).json({ message: 'Penghuni berhasil ditandai keluar', data: penghuni });
+  } catch (err) {
+    await t.rollback();
+    next(err);
+  }
+};
+
+exports.remove = async (req, res, next) => {
+  const t = await sequelize.transaction();
+  try {
+    const penghuni = await Penghuni.findByPk(req.params.id, { transaction: t });
+    if (!penghuni) {
+      await t.rollback();
+      return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
+    }
+    if (penghuni.status === 'Aktif') {
+      await Kamar.update({ status: 'Kosong' }, { where: { id: penghuni.kamarId }, transaction: t });
+    }
+    await penghuni.destroy({ transaction: t });
+    await t.commit();
+    return res.status(200).json({ message: 'Data penghuni berhasil dihapus' });
+  } catch (err) {
+    await t.rollback();
+    next(err);
+  }
+};
