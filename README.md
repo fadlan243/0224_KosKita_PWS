@@ -1,15 +1,101 @@
-# KosKita REST API (Final Project PWS)
+# KosKita – REST API Manajemen Kos dan Penghuni (PWS)
 
-Project backend **Express.js** dan **Sequelize** dengan **PostgreSQL (Supabase)** untuk manajemen kos (**KosKita**), lengkap dengan autentikasi JWT (Access & Refresh Token), Role-Based Access Control (Pemilik dan Penghuni), upload file (`multer`), serta dokumentasi Swagger/OpenAPI.
+Project Akhir **Pengembangan Web Service 2026** – Universitas Muhammadiyah Yogyakarta
 
-- **Repository:** `0224_KosKita_PWS`
-- **Deployment Vercel:** *(isi link Vercel Anda setelah deploy)*
-- **ERD (Google Docs):** *(isi link G-Docs ERD)*
-- **Use Case Diagram (Google Docs):** *(isi link G-Docs Use Case)*
+| | |
+|---|---|
+| Nama | Fadlan Nasrizal Parma |
+| NIM | 20240140224 |
+| Repository | [`0224_KosKita_PWS`](https://github.com/fadlan243/0224_KosKita_PWS) |
+| Deployment Vercel |  |
+| ERD (Google Docs) |  |
+| Use Case Diagram |  |
+| Tema | Bisnis |
+
+## Deskripsi
+
+KosKita REST API adalah backend web service berbasis **Express.js**, **Sequelize**, dan **PostgreSQL (Supabase)** untuk mendukung aplikasi manajemen kos (**KosKita**) dalam mengelola kamar, data penghuni, pencatatan pembayaran sewa bulanan, keluhan penghuni, dan pengumuman dalam satu layanan API.
+
+Layanan ini dilengkapi autentikasi JWT (Access Token & Refresh Token), Role-Based Access Control (`Pemilik` dan `Penghuni`), upload file gambar menggunakan `multer` (foto kamar dan bukti transfer), serta dokumentasi interaktif Swagger/OpenAPI yang dapat diakses melalui `/api-docs` dan `/openapi.json`.
+
+## Fitur Berdasarkan Role
+
+**Pemilik**
+- Dashboard ringkasan (total kamar, kamar kosong/terisi, penghuni aktif, pembayaran menunggu, keluhan baru)
+- Kelola kamar: lihat, tambah (dengan foto opsional), ubah, hapus, dan cari
+- Kelola penghuni: lihat, cari, tambah (kamar otomatis `Terisi`), pindah kamar (transaksi database), tandai keluar (kamar otomatis `Kosong`), dan hapus
+- Pembayaran: lihat tagihan, buat tagihan bulanan, ubah, hapus, dan verifikasi atau tolak bukti transfer
+- Keluhan: lihat, cari, tanggapi, ubah status (`Diproses` / `Selesai`), dan hapus
+- Pengumuman: buat, ubah, hapus, dan cari
+
+**Penghuni**
+- Beranda: ringkasan kamar saya, tagihan belum dibayar, keluhan aktif, dan pengumuman terbaru
+- Lihat daftar kamar dan pengumuman
+- Pembayaran: lihat tagihan sendiri dan unggah bukti transfer
+- Keluhan: kirim, ubah (saat status `Baru`), cari, dan hapus keluhan sendiri
+
+## Teknologi
+
+- **Runtime & Framework:** Node.js, Express.js
+- **Database:** PostgreSQL (Supabase Cloud)
+- **ORM:** Sequelize & Sequelize CLI (`pg`, `pg-hstore`)
+- **Autentikasi & Keamanan:** JWT (`jsonwebtoken`) Access Token + Refresh Token, `bcrypt` (password hashing), RBAC (`Pemilik` & `Penghuni`)
+- **Upload File:** Multer (JPG/PNG, maks. 2 MB)
+- **Dokumentasi API:** Swagger / OpenAPI 3.0.3 (via jsDelivr CDN di `docs/swagger.js`)
+- **Testing:** Node.js built-in test runner (`node --test tests/swagger.test.js`)
+- **Deployment:** Vercel
+
+## Status Fitur
+
+Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
+
+| Fitur | Status | Update terakhir |
+|---|---|---|
+| Inisialisasi repository, struktur direktori, `.gitignore`, `.env.example`, dan `package.json` | ✅ Selesai | 15/12/2026 |
+| Konfigurasi database PostgreSQL/Supabase (`config/db.js`, `config/config.js`, `.sequelizerc`) | ✅ Selesai | 26/12/2026 |
+| Model 7 entitas KosKita dan relasi (`models/`) | ✅ Selesai | 26/12/2026 |
+| Middleware (JWT Auth, Role RBAC, Upload Multer) | ✅ Selesai | 26/12/2026 |
+| Autentikasi API (Register, Login, Refresh Token, Logout) | ✅ Selesai | 26/12/2026 |
+| CRUDS Kamar + upload foto | ✅ Selesai | 26/12/2026 |
+| CRUDS Penghuni + transaksi pindah kamar & tandai keluar | ✅ Selesai | 26/12/2026 |
+| CRUDS Pembayaran + upload bukti & verifikasi | ✅ Selesai | 26/12/2026 |
+| CRUDS Keluhan & tanggapan Pemilik | ✅ Selesai | 26/12/2026 |
+| CRUDS Pengumuman | ✅ Selesai | 26/12/2026 |
+| Dashboard Pemilik dan Beranda Penghuni | ✅ Selesai | 26/12/2026 |
+| Routing terpusat (`routes/api.js`) & entry point (`index.js`) | ⏳ Belum | - |
+| Dokumentasi Swagger UI & OpenAPI (`docs/swagger.js`, `docs/openapi.json`) | ⏳ Belum | - |
+| Smoke Test (`tests/swagger.test.js`) | ⏳ Belum | - |
+| Deployment Vercel & pengujian online | ⏳ Belum | - |
+
+## Progress Mingguan
+
+### Minggu 1 (15-21 Desember 2026)
+**Yang dikerjakan:**
+- Inisialisasi repository GitHub `0224_KosKita_PWS`, setup `package.json`, `.gitignore`, dan `.env.example`
+- Penyesuaian struktur direktori proyek mengikuti standar `Example_Final_Project` (`config/`, `controller/`, `docs/`, `middleware/`, `models/`, `routes/`, `tests/`)
+- Perancangan kerangka file `config/`, `models/` (7 entitas KosKita), dan `.sequelizerc`
+- Penyiapan kerangka `middleware/` (auth, role, upload) dan `controller/` untuk seluruh modul
+- Penyiapan kerangka `routes/api.js`, `index.js`, serta dokumentasi `docs/swagger.js` + `docs/openapi.json`
+- Penyiapan kerangka `tests/swagger.test.js` untuk smoke test dokumentasi dan proteksi JWT
+- Finalisasi struktur direktori awal, update `README.md` progres mingguan, dan push ke GitHub
+
+**Rencana berikutnya:** Mengisi implementasi konfigurasi database, model Sequelize, middleware, controller CRUDS, routing, Swagger, dan deployment ke Vercel
 
 ---
 
-## Struktur Direktori
+### Minggu 2 (22-28 Desember 2026)
+**Yang dikerjakan:**
+- Mengimplementasikan konfigurasi koneksi PostgreSQL/Supabase (`config/config.js`, `config/db.js`, dan `.sequelizerc`)
+- Membuat 7 model entitas (`user`, `refreshToken`, `kamar`, `penghuni`, `pembayaran`, `keluhan`, `pengumuman`) beserta relasinya di `models/index.js`
+- Mengimplementasikan middleware autentikasi JWT, role RBAC (`Pemilik`/`Penghuni`), dan upload file `multer` (JPG/PNG maks. 2 MB)
+- Mengimplementasikan controller untuk seluruh modul: Auth, Kamar, Penghuni (dengan transaksi database), Pembayaran, Keluhan, Pengumuman, dan Dashboard
+- Melakukan commit bertahap per file ke repository GitHub
+
+**Rencana berikutnya:** Melengkapi `routes/api.js`, `index.js`, dokumentasi `docs/swagger.js` + `docs/openapi.json`, menjalankan smoke test (`npm test`), dan melakukan deployment ke Vercel
+
+---
+
+## Struktur Folder
 
 ```text
 0224_KosKita_PWS/
@@ -54,31 +140,24 @@ Project backend **Express.js** dan **Sequelize** dengan **PostgreSQL (Supabase)*
 └── README.md
 ```
 
----
+## Cara Menjalankan
 
-## Progres Mingguan (15 – 21 Desember 2026)
-
-| Tanggal | Target / Aktivitas | Status |
-| :--- | :--- | :--- |
-| **15 Des 2026** | Inisialisasi repository GitHub `0224_KosKita_PWS`, setup `package.json`, `.gitignore`, dan `.env.example`. | Selesai |
-| **16 Des 2026** | Penyesuaian struktur direktori proyek mengikuti standar `Example_Final_Project` (`config/`, `controller/`, `docs/`, `middleware/`, `models/`, `routes/`, `tests/`). | Selesai |
-| **17 Des 2026** | Perancangan kerangka file `config/`, `models/` (7 entitas KosKita), dan `.sequelizerc`. | Selesai |
-| **18 Des 2026** | Penyiapan kerangka `middleware/` (auth, role, upload) dan `controller/` untuk seluruh modul. | Selesai |
-| **19 Des 2026** | Penyiapan kerangka `routes/api.js`, `index.js`, dan dokumentasi `docs/swagger.js` + `docs/openapi.json`. | Selesai |
-| **20 Des 2026** | Penyiapan kerangka `tests/swagger.test.js` untuk smoke test dokumentasi dan proteksi JWT. | Selesai |
-| **21 Des 2026** | Finalisasi struktur direktori awal, update `README.md` progres mingguan, dan push ke GitHub. | Selesai |
-
----
-
-## Menjalankan di Lokal
-
-1. Clone repository dan buka folder `0224_KosKita_PWS` di VS Code.
-2. Jalankan `npm ci` (atau `npm install`).
+1. Clone repository dan buka folder `0224_KosKita_PWS` di VS Code:
+   ```bash
+   git clone [https://github.com/fadlan243/0224_KosKita_PWS.git](https://github.com/fadlan243/0224_KosKita_PWS.git)
+   ```
+2. Install dependencies:
+   ```bash
+   npm ci
+   ```
+   *(atau `npm install`)*
 3. Salin `.env.example` menjadi `.env`, lalu isi konfigurasi PostgreSQL (`POSTGRES_URL`) dan JWT (`JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_EXPIRES`, `JWT_REFRESH_EXPIRES`).
-4. Jalankan `npm start` (atau `node index.js`).
-5. Buka `http://localhost:3000/api-docs`. JSON OpenAPI tersedia di `http://localhost:3000/openapi.json`.
-
----
+4. Jalankan server:
+   ```bash
+   npm start
+   ```
+   *(atau `node index.js`)*
+5. Buka dokumentasi API di `http://localhost:3000/api-docs`. JSON OpenAPI tersedia di `http://localhost:3000/openapi.json`.
 
 ## Pengujian melalui Swagger UI
 
@@ -87,15 +166,11 @@ Project backend **Express.js** dan **Sequelize** dengan **PostgreSQL (Supabase)*
 3. Klik **Authorize**, masukkan token saja (tanpa awalan `Bearer `), klik **Authorize**, lalu **Close**.
 4. Uji endpoint modul **Kamar**, **Penghuni**, **Pembayaran**, **Keluhan**, **Pengumuman**, dan **Dashboard** sesuai hak akses (`Pemilik` / `Penghuni`).
 
----
-
 ## Deployment Vercel
 
 Commit dan push perubahan ke GitHub, lalu hubungkan/redeploy di project Vercel. Pastikan environment variables (`POSTGRES_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_EXPIRES`, `JWT_REFRESH_EXPIRES`) sudah diisi di dashboard Vercel. Express app diekspor melalui `module.exports = app`.
 
 Akses `https://DOMAIN-VERCEL-ANDA/api-docs` dan `/openapi.json`. Aset Swagger UI versi 5.36.0 dimuat dari jsDelivr sehingga tidak memerlukan dependensi npm tambahan.
-
----
 
 ## Smoke Test
 
@@ -104,3 +179,9 @@ Jalankan perintah berikut untuk memeriksa dokumentasi OpenAPI dan proteksi endpo
 ```bash
 npm test
 ```
+
+## Dokumen
+
+- **ERD (Google Docs):** *
+- **Use Case Diagram (Google Docs):** *
+- **Frontend Mobile Repository:** [`0224_KosKita`](https://github.com/fadlan243/0224_KosKita)
