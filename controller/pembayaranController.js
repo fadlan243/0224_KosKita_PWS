@@ -1,12 +1,20 @@
+const { Op } = require('sequelize');
 const { Pembayaran, Penghuni, User, Kamar } = require('../models');
 
 exports.getAll = async (req, res, next) => {
   try {
-    const { status, bulan, tahun } = req.query;
+    const { q, status, bulan, tahun } = req.query;
     const where = {};
     if (status) where.status = status;
     if (bulan) where.bulan = bulan;
     if (tahun) where.tahun = tahun;
+
+    if (q) {
+      where[Op.or] = [
+        { '$Penghuni.User.nama$': { [Op.iLike]: `%${q}%` } },
+        { '$Penghuni.Kamar.nomorKamar$': { [Op.iLike]: `%${q}%` } },
+      ];
+    }
 
     const includePenghuni = {
       model: Penghuni,
@@ -33,7 +41,15 @@ exports.getAll = async (req, res, next) => {
 exports.getById = async (req, res, next) => {
   try {
     const data = await Pembayaran.findByPk(req.params.id, {
-      include: [{ model: Penghuni, include: [{ model: User, attributes: ['id', 'nama', 'email'] }] }],
+      include: [
+        {
+          model: Penghuni,
+          include: [
+            { model: User, attributes: ['id', 'nama', 'email'] },
+            { model: Kamar, attributes: ['id', 'nomorKamar', 'tipe'] },
+          ],
+        },
+      ],
     });
     if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
     if (req.user.role === 'Penghuni' && data.Penghuni.userId !== req.user.id) {
@@ -61,6 +77,7 @@ exports.create = async (req, res, next) => {
       tahun,
       jumlah,
       status: 'Belum',
+      alasanPenolakan: null,
     });
     return res.status(201).json({ message: 'Tagihan berhasil dibuat', data });
   } catch (err) {
@@ -110,6 +127,7 @@ exports.uploadBukti = async (req, res, next) => {
       buktiPath: `/uploads/${req.file.filename}`,
       tanggalBayar: new Date(),
       status: 'Menunggu',
+      alasanPenolakan: null, // Reset alasan penolakan saat upload ulang
     });
     return res.status(200).json({ message: 'Bukti transfer berhasil diunggah', data });
   } catch (err) {
@@ -121,12 +139,28 @@ exports.verifikasi = async (req, res, next) => {
   try {
     const data = await Pembayaran.findByPk(req.params.id);
     if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
-    const { status } = req.body; // 'Lunas' atau 'Belum'
+    const { status, alasanPenolakan } = req.body; // 'Lunas' atau 'Belum'
+
     if (!['Lunas', 'Belum'].includes(status)) {
       return res.status(400).json({ message: 'Status verifikasi harus Lunas atau Belum' });
     }
-    await data.update({ status });
-    return res.status(200).json({ message: `Pembayaran berhasil diubah menjadi ${status}`, data });
+    if (status === 'Belum' && (!alasanPenolakan || !alasanPenolakan.trim())) {
+      return res.status(400).json({
+        message: 'Alasan penolakan wajib diisi saat menolak bukti pembayaran',
+      });
+    }
+
+    await data.update({
+      status,
+      alasanPenolakan: status === 'Belum' ? alasanPenolakan.trim() : null,
+    });
+    return res.status(200).json({
+      message:
+        status === 'Lunas'
+          ? 'Pembayaran berhasil diverifikasi sebagai Lunas'
+          : 'Bukti pembayaran ditolak, status dikembalikan ke Belum',
+      data,
+    });
   } catch (err) {
     next(err);
   }
