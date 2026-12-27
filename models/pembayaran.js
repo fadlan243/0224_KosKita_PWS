@@ -16,6 +16,7 @@ const Pembayaran = sequelize.define(
       defaultValue: 'Belum',
     },
     buktiPath: { type: DataTypes.STRING(255), allowNull: true },
+    alasanPenolakan: { type: DataTypes.TEXT, allowNull: true },
   },
   {
     tableName: 'pembayaran',
