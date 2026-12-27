@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "node --test tests/swagger.test.js"
+    "test": "node --test tests/swagger.test.js",
+    "seed": "node seeders/seedPemilik.js"
   },
   "keywords": [],
   "author": "",
