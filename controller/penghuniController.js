@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { sequelize, Penghuni, Kamar, User } = require('../models');
+const { sequelize, Penghuni, Kamar, User, Pembayaran, Keluhan } = require('../models');
 
 const userAttrs = ['id', 'nama', 'email', 'role'];
 
@@ -144,6 +144,20 @@ exports.remove = async (req, res, next) => {
       await t.rollback();
       return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
     }
+
+    const [jmlPembayaran, jmlKeluhan] = await Promise.all([
+      Pembayaran.count({ where: { penghuniId: penghuni.id }, transaction: t }),
+      Keluhan.count({ where: { penghuniId: penghuni.id }, transaction: t }),
+    ]);
+
+    if (jmlPembayaran > 0 || jmlKeluhan > 0) {
+      await t.rollback();
+      return res.status(409).json({
+        message:
+          'Penghuni tidak dapat dihapus karena memiliki riwayat pembayaran atau keluhan. Gunakan endpoint PUT /api/penghuni/:id/keluar untuk menandai keluar.',
+      });
+    }
+
     if (penghuni.status === 'Aktif') {
       await Kamar.update({ status: 'Kosong' }, { where: { id: penghuni.kamarId }, transaction: t });
     }
