@@ -18,6 +18,15 @@ KosKita REST API adalah backend web service berbasis **Express.js**, **Sequelize
 
 Layanan ini dilengkapi autentikasi JWT (Access Token & Refresh Token), Role-Based Access Control (`Pemilik` dan `Penghuni`), upload file gambar menggunakan `multer` (foto kamar dan bukti transfer), serta dokumentasi interaktif Swagger/OpenAPI yang dapat diakses melalui `/api-docs` dan `/openapi.json`.
 
+## Revisi / Penyesuaian dari SRS PAM
+
+Pada implementasi backend PWS ini dilakukan beberapa penyempurnaan dari SRS awal (PAM) agar konsistensi data dan alur pengujian lebih baik:
+
+- **Penambahan `alasanPenolakan` pada Pembayaran:** Saat Pemilik menolak bukti transfer (`Menunggu` → `Belum`), alasan penolakan wajib diisi dan disimpan agar dapat dilihat Penghuni sebelum mengunggah ulang bukti transfer (otomatis di-reset saat bukti baru diunggah).
+- **Pencarian Tagihan (`?q=`):** Menambahkan dukungan pencarian teks pada `GET /api/pembayaran?q=` berdasarkan nama penghuni maupun nomor kamar.
+- **Proteksi *Hard Delete* Penghuni:** Penghuni yang sudah memiliki riwayat pembayaran atau keluhan tidak dapat dihapus permanen (`409 Conflict`) dan diarahkan menggunakan endpoint `PUT /api/penghuni/:id/keluar`.
+- **Seeder Akun Pemilik Default:** Menyediakan script `npm run seed` (`seeders/seedPemilik.js`) untuk membuat akun Pemilik awal (`owner@koskita.local`) secara otomatis pada database lokal maupun Supabase.
+
 ## Fitur Berdasarkan Role
 
 **Pemilik**
