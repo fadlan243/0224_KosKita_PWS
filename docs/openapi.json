@@ -150,7 +150,7 @@
                 "required": ["nomorKamar", "tipe", "hargaPerBulan"],
                 "properties": {
                   "nomorKamar": { "type": "string", "example": "A-01" },
-                  "tipe": { "type": "string", "example": "AC + KM Dalam" },
+                  "tipe": { "type": "string", "enum": ["Standard", "Deluxe", "VIP"], "example": "Standard" },
                   "hargaPerBulan": { "type": "number", "example": 1200000 },
                   "fasilitas": { "type": "string", "example": "Kasur, Lemari, WiFi" },
                   "foto": { "type": "string", "format": "binary" }
@@ -173,6 +173,33 @@
         "tags": ["Kamar"],
         "summary": "Update kamar (Pemilik)",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nomorKamar": { "type": "string" },
+                  "tipe": {
+                    "type": "string",
+                    "enum": ["Standard", "Deluxe", "VIP"]
+                  },
+                  "hargaPerBulan": { "type": "number" },
+                  "fasilitas": { "type": "string" },
+                  "status": {
+                    "type": "string",
+                    "enum": ["Kosong", "Terisi", "Nonaktif"]
+                  },
+                  "foto": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": { "200": { "description": "Berhasil diperbarui" } }
       },
       "delete": {
