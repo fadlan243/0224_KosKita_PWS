@@ -1,0 +1,388 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "KosKita REST API",
+    "version": "1.0.0",
+    "description": "Dokumentasi API Backend Manajemen Kos (Final Project PWS - 0224_KosKita_PWS)"
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Relative server (Lokal & Vercel)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Registrasi akun Penghuni",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nama", "email", "password", "konfirmasiPassword"],
+                "properties": {
+                  "nama": { "type": "string", "example": "Budi Santoso" },
+                  "email": { "type": "string", "example": "budi@koskita.local" },
+                  "password": { "type": "string", "example": "Password123!" },
+                  "konfirmasiPassword": { "type": "string", "example": "Password123!" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Registrasi berhasil" },
+          "400": { "description": "Validasi gagal" },
+          "409": { "description": "Email sudah terdaftar" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login & dapatkan Access Token + Refresh Token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "example": "owner@koskita.local" },
+                  "password": { "type": "string", "example": "Owner123!" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login berhasil" },
+          "400": { "description": "Email/password kosong" },
+          "401": { "description": "Email atau password salah" }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Perbarui Access Token dengan Refresh Token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["refreshToken"],
+                "properties": {
+                  "refreshToken": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Access token baru diterbitkan" },
+          "401": { "description": "Refresh token tidak valid" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Logout & cabut Refresh Token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refreshToken": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Logout berhasil" }
+        }
+      }
+    },
+    "/kamar": {
+      "get": {
+        "tags": ["Kamar"],
+        "summary": "Ambil semua daftar kamar",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Pencarian kamar" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["Kosong", "Terisi", "Nonaktif"] } }
+        ],
+        "responses": { "200": { "description": "Berhasil" }, "401": { "description": "Unauthorized" } }
+      },
+      "post": {
+        "tags": ["Kamar"],
+        "summary": "Tambah kamar baru (Pemilik)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["nomorKamar", "tipe", "hargaPerBulan"],
+                "properties": {
+                  "nomorKamar": { "type": "string", "example": "A-01" },
+                  "tipe": { "type": "string", "example": "AC + KM Dalam" },
+                  "hargaPerBulan": { "type": "number", "example": 1200000 },
+                  "fasilitas": { "type": "string", "example": "Kasur, Lemari, WiFi" },
+                  "foto": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Kamar ditambahkan" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/kamar/{id}": {
+      "get": {
+        "tags": ["Kamar"],
+        "summary": "Detail kamar berdasarkan ID",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "put": {
+        "tags": ["Kamar"],
+        "summary": "Update kamar (Pemilik)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil diperbarui" } }
+      },
+      "delete": {
+        "tags": ["Kamar"],
+        "summary": "Hapus kamar (Pemilik)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil dihapus" }, "409": { "description": "Ada riwayat penghuni" } }
+      }
+    },
+    "/penghuni": {
+      "get": {
+        "tags": ["Penghuni"],
+        "summary": "Ambil daftar penghuni",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari berdasarkan no HP" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["Aktif", "Keluar"] } }
+        ],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
+      "post": {
+        "tags": ["Penghuni"],
+        "summary": "Tambah penghuni & set kamar Terisi (Pemilik)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["userId", "kamarId", "noHp", "tanggalMasuk"],
+                "properties": {
+                  "userId": { "type": "integer", "example": 2 },
+                  "kamarId": { "type": "integer", "example": 1 },
+                  "noHp": { "type": "string", "example": "081234567890" },
+                  "tanggalMasuk": { "type": "string", "format": "date", "example": "2026-12-01" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Penghuni ditambahkan" } }
+      }
+    },
+    "/penghuni/{id}": {
+      "delete": {
+        "tags": ["Penghuni"],
+        "summary": "Hapus penghuni (Pemilik, ditolak 409 jika punya riwayat)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Penghuni berhasil dihapus" },
+          "409": { "description": "Memiliki riwayat pembayaran atau keluhan" }
+        }
+      }
+    },
+    "/penghuni/{id}/keluar": {
+      "put": {
+        "tags": ["Penghuni"],
+        "summary": "Tandai penghuni keluar & set kamar Kosong (Pemilik)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["tanggalKeluar"],
+                "properties": {
+                  "tanggalKeluar": { "type": "string", "format": "date", "example": "2026-12-31" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Berhasil ditandai keluar" } }
+      }
+    },
+    "/pembayaran": {
+      "get": {
+        "tags": ["Pembayaran"],
+        "summary": "Ambil daftar tagihan/pembayaran",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari berdasarkan nama penghuni atau nomor kamar" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["Belum", "Menunggu", "Lunas"] } },
+          { "name": "bulan", "in": "query", "schema": { "type": "integer" } },
+          { "name": "tahun", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
+      "post": {
+        "tags": ["Pembayaran"],
+        "summary": "Buat tagihan bulanan (Pemilik)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["penghuniId", "bulan", "tahun", "jumlah"],
+                "properties": {
+                  "penghuniId": { "type": "integer", "example": 1 },
+                  "bulan": { "type": "integer", "example": 12 },
+                  "tahun": { "type": "integer", "example": 2026 },
+                  "jumlah": { "type": "number", "example": 1200000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Tagihan dibuat" } }
+      }
+    },
+    "/pembayaran/{id}/bukti": {
+      "post": {
+        "tags": ["Pembayaran"],
+        "summary": "Upload bukti transfer (Penghuni)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["bukti"],
+                "properties": {
+                  "bukti": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Bukti berhasil diunggah" } }
+      }
+    },
+    "/pembayaran/{id}/verifikasi": {
+      "put": {
+        "tags": ["Pembayaran"],
+        "summary": "Verifikasi/tolak bukti pembayaran (Pemilik)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": { "type": "string", "enum": ["Lunas", "Belum"] },
+                  "alasanPenolakan": { "type": "string", "example": "Nominal transfer tidak sesuai tagihan" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Berhasil diverifikasi" },
+          "400": { "description": "Alasan penolakan wajib diisi saat status Belum" }
+        }
+      }
+    },
+    "/keluhan": {
+      "get": { "tags": ["Keluhan"], "summary": "Ambil daftar keluhan", "responses": { "200": { "description": "Berhasil" } } },
+      "post": {
+        "tags": ["Keluhan"],
+        "summary": "Kirim keluhan baru (Penghuni)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["judul", "isi"],
+                "properties": {
+                  "judul": { "type": "string", "example": "Lampu kamar mati" },
+                  "isi": { "type": "string", "example": "Lampu kamar A-01 tidak menyala sejak malam." }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Keluhan terkirim" } }
+      }
+    },
+    "/pengumuman": {
+      "get": { "tags": ["Pengumuman"], "summary": "Ambil daftar pengumuman", "responses": { "200": { "description": "Berhasil" } } },
+      "post": {
+        "tags": ["Pengumuman"],
+        "summary": "Buat pengumuman baru (Pemilik)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["judul", "isi"],
+                "properties": {
+                  "judul": { "type": "string", "example": "Jadwal Kerja Bakti" },
+                  "isi": { "type": "string", "example": "Kerja bakti akan dilaksanakan hari Minggu pukul 07.00." }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Pengumuman dibuat" } }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Ringkasan Pemilik atau Beranda Penghuni",
+        "responses": { "200": { "description": "Berhasil" } }
+      }
+    }
+  }
+}
