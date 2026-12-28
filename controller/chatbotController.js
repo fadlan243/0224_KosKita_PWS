@@ -21,7 +21,68 @@ function matchRoomCode(raw) {
 }
 
 exports.ui = (req, res) => {
-  res.type('html').send(`<!doctype html>...`);
+  res.type('html').send(`<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>KosKita Chatbot</title>
+  <style>
+    body{font-family:system-ui,sans-serif;background:#f4f7fc;margin:0;padding:24px;color:#0f172a}
+    .card{max-width:640px;margin:0 auto;background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(13,44,84,.08);overflow:hidden}
+    .hdr{background:#0d2c54;color:#fff;padding:16px 20px;font-weight:600}
+    .msgs{padding:16px 20px;height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+    .msg{padding:10px 14px;border-radius:12px;max-width:82%;white-space:pre-line;font-size:14px}
+    .bot{background:#eef2ff;align-self:flex-start}
+    .user{background:#2563eb;color:#fff;align-self:flex-end}
+    .bar{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #e2e8f0}
+    input{flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+    button{background:#0d2c54;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">KosKita Assistant (PWS)</div>
+    <div id="msgs" class="msgs">
+      <div class="msg bot">Halo! Tanyakan info dashboard, kamar kosong / kamar A-01, penghuni, tagihan, keluhan, pengumuman senam, atau auth.</div>
+    </div>
+    <form id="f" class="bar">
+      <input id="token" placeholder="Bearer token (opsional)" style="max-width:190px" />
+      <input id="input" placeholder="Tulis pertanyaan..." required />
+      <button type="submit">Kirim</button>
+    </form>
+  </div>
+  <script>
+    const msgs = document.getElementById('msgs');
+    const form = document.getElementById('f');
+    function addMsg(text, cls) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + cls;
+      div.textContent = text;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('input');
+      const token = document.getElementById('token').value.trim();
+      const message = input.value.trim();
+      if (!message) return;
+      addMsg(message, 'user');
+      input.value = '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = token.startsWith('Bearer ') ? token : 'Bearer ' + token;
+      const res = await fetch('/api/chatbot', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ message })
+      });
+      const data = await res.json().catch(() => ({}));
+      addMsg(data.reply || data.error || data.message || ('HTTP ' + res.status), 'bot');
+    });
+  </script>
+</body>
+</html>`);
 };
 
 exports.ask = async (req, res) => {
