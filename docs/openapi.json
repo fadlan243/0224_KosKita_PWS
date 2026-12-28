@@ -463,7 +463,14 @@
       }
     },
     "/pengumuman": {
-      "get": { "tags": ["Pengumuman"], "summary": "Ambil daftar pengumuman", "responses": { "200": { "description": "Berhasil" } } },
+      "get": {
+        "tags": ["Pengumuman"],
+        "summary": "Ambil daftar pengumuman",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari berdasarkan judul atau isi pengumuman" }
+        ],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
       "post": {
         "tags": ["Pengumuman"],
         "summary": "Buat pengumuman baru (Pemilik)",
@@ -482,7 +489,63 @@
             }
           }
         },
-        "responses": { "201": { "description": "Pengumuman dibuat" } }
+        "responses": {
+          "201": { "description": "Pengumuman dibuat" },
+          "400": { "description": "judul atau isi wajib diisi" },
+          "403": { "description": "Hanya Pemilik yang dapat membuat pengumuman" }
+        }
+      }
+    },
+    "/pengumuman/{id}": {
+      "get": {
+        "tags": ["Pengumuman"],
+        "summary": "Detail pengumuman berdasarkan ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Berhasil" },
+          "404": { "description": "Pengumuman tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Pengumuman"],
+        "summary": "Update pengumuman (Pemilik)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "judul": { "type": "string" },
+                  "isi": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Pengumuman berhasil diperbarui" },
+          "400": { "description": "Validasi gagal" },
+          "403": { "description": "Hanya Pemilik yang dapat mengubah pengumuman" },
+          "404": { "description": "Pengumuman tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Pengumuman"],
+        "summary": "Hapus pengumuman (Pemilik)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Pengumuman berhasil dihapus" },
+          "403": { "description": { "type": "string" }, "description": "Hanya Pemilik yang dapat menghapus pengumuman" },
+          "404": { "description": "Pengumuman tidak ditemukan" }
+        }
       }
     },
     "/dashboard": {
