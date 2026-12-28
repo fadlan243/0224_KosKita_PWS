@@ -20,6 +20,10 @@ function matchRoomCode(raw) {
   return m ? m[1].toUpperCase() : null;
 }
 
+exports.ui = (req, res) => {
+  res.type('html').send(`<!doctype html>...`);
+};
+
 exports.ask = async (req, res) => {
   try {
     const rawMessage = (req.body?.message || '').trim();
