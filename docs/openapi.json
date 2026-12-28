@@ -373,10 +373,18 @@
       }
     },
     "/keluhan": {
-      "get": { "tags": ["Keluhan"], "summary": "Ambil daftar keluhan", "responses": { "200": { "description": "Berhasil" } } },
+      "get": {
+        "tags": ["Keluhan"],
+        "summary": "Ambil daftar keluhan (Pemilik semua, Penghuni milik sendiri)",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Cari berdasarkan judul atau isi keluhan" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["Baru", "Diproses", "Selesai"] } }
+        ],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
       "post": {
         "tags": ["Keluhan"],
-        "summary": "Kirim keluhan baru (Penghuni)",
+        "summary": "Kirim keluhan baru (Penghuni aktif)",
         "requestBody": {
           "required": true,
           "content": {
@@ -392,37 +400,66 @@
             }
           }
         },
-        "responses": { "201": { "description": "Keluhan terkirim" } }
+        "responses": {
+          "201": { "description": "Keluhan terkirim" },
+          "400": { "description": "judul atau isi wajib diisi" },
+          "403": { "description": "Penghuni sudah keluar tidak dapat membuat keluhan" }
+        }
       }
     },
-    "/pengumuman": {
-      "get": { "tags": ["Pengumuman"], "summary": "Ambil daftar pengumuman", "responses": { "200": { "description": "Berhasil" } } },
-      "post": {
-        "tags": ["Pengumuman"],
-        "summary": "Buat pengumuman baru (Pemilik)",
+    "/keluhan/{id}": {
+      "get": {
+        "tags": ["Keluhan"],
+        "summary": "Detail keluhan berdasarkan ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Berhasil" },
+          "403": { "description": "Akses ditolak" },
+          "404": { "description": "Keluhan tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Keluhan"],
+        "summary": "Ubah status/tanggapan (Pemilik) atau edit judul/isi (Penghuni)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["judul", "isi"],
                 "properties": {
-                  "judul": { "type": "string", "example": "Jadwal Kerja Bakti" },
-                  "isi": { "type": "string", "example": "Kerja bakti akan dilaksanakan hari Minggu pukul 07.00." }
+                  "judul": { "type": "string" },
+                  "isi": { "type": "string" },
+                  "status": { "type": "string", "enum": ["Baru", "Diproses", "Selesai"] },
+                  "tanggapan": { "type": "string" }
                 }
               }
             }
           }
         },
-        "responses": { "201": { "description": "Pengumuman dibuat" } }
-      }
-    },
-    "/dashboard": {
-      "get": {
-        "tags": ["Dashboard"],
-        "summary": "Ringkasan Pemilik atau Beranda Penghuni",
-        "responses": { "200": { "description": "Berhasil" } }
+        "responses": {
+          "200": { "description": "Keluhan berhasil diperbarui" },
+          "400": { "description": "Validasi gagal" },
+          "403": { "description": "Akses ditolak" },
+          "404": { "description": "Keluhan tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Keluhan"],
+        "summary": "Hapus keluhan (Soft Delete, semua status)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Keluhan berhasil dihapus (diarsipkan)" },
+          "403": { "description": "Akses ditolak" },
+          "404": { "description": "Keluhan tidak ditemukan" }
+        }
       }
     }
   }
