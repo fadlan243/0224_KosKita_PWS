@@ -153,7 +153,9 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ├── index.js                    # Entry point (export app untuk Vercel)
 ├── package.json
 └── README.md
+```
 
+```
 Cara Menjalankan
 Clone repository dan buka folder 0224_KosKita_PWS di VS Code:
 
@@ -174,7 +176,9 @@ npm start
 (atau node index.js)
 
 Buka dokumentasi API di http://localhost:3000/api-docs. JSON OpenAPI tersedia di http://localhost:3000/openapi.json.
+```
 
+```
 Pengujian melalui Swagger UI
 Buka POST /api/auth/register, klik Try it out, isi data akun, kemudian Execute.
 
@@ -183,7 +187,9 @@ Buka POST /api/auth/login, isi email/password yang sama (atau akun Pemilik defau
 Klik Authorize, masukkan token saja (tanpa awalan Bearer ), klik Authorize, lalu Close.
 
 Uji endpoint modul Kamar, Penghuni, Pembayaran, Keluhan, Pengumuman, dan Dashboard sesuai hak akses (Pemilik / Penghuni).
+```
 
+```
 Deployment Vercel
 Commit dan push perubahan ke GitHub, lalu hubungkan/redeploy di project Vercel. Pastikan environment variables (POSTGRES_URL, JWT_SECRET, JWT_REFRESH_SECRET, JWT_EXPIRES, JWT_REFRESH_EXPIRES) sudah diisi di dashboard Vercel. Express app diekspor melalui module.exports = app.
 
@@ -194,15 +200,21 @@ Dokumentasi Swagger: https://0224-kos-kita-pws.vercel.app/api-docs
 OpenAPI JSON: https://0224-kos-kita-pws.vercel.app/openapi.json
 
 Aset Swagger UI versi 5.36.0 dimuat dari jsDelivr sehingga tidak memerlukan dependensi npm tambahan.
+```
 
+```
 Smoke Test
 Jalankan perintah berikut untuk memeriksa dokumentasi OpenAPI dan proteksi endpoint JWT:
 
 Bash
 npm test
+```
+
+```
 Dokumen
-ERD (Google Docs): ERD & USECASE Fadlan Nasrizal Parma
+ERD (Google Docs): https://docs.google.com/document/d/1CobWtm7-1lxImEfz1Rkw3SeS40wIz2cADby_Z6G4Yak/edit?usp=sharing
 
-Use Case Diagram (Google Docs): ERD & USECASE Fadlan Nasrizal Parma
+Use Case Diagram (Google Docs): https://docs.google.com/document/d/1CobWtm7-1lxImEfz1Rkw3SeS40wIz2cADby_Z6G4Yak/edit?usp=sharing
 
-Frontend Mobile Repository: 0224_KosKita
+Frontend Mobile Repository: https://github.com/fadlan243/0224_KosKita.git
+```
