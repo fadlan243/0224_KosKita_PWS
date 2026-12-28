@@ -12,6 +12,7 @@ const pembayaranController = require('../controller/pembayaranController');
 const keluhanController = require('../controller/keluhanController');
 const pengumumanController = require('../controller/pengumumanController');
 const dashboardController = require('../controller/dashboardController');
+const chatbotController = require('../controller/chatbotController');
 
 // Auth
 router.post('/auth/register', authController.register);
@@ -59,5 +60,10 @@ router.delete('/pengumuman/:id', authMiddleware, roleMiddleware('Pemilik'), peng
 
 // Dashboard
 router.get('/dashboard', authMiddleware, dashboardController.getSummary);
+
+
+// Chatbot
+router.get('/chatbot/ui', chatbotController.ui);
+router.post('/chatbot', authMiddleware, chatbotController.ask);
 
 module.exports = router;
