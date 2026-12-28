@@ -153,7 +153,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ├── index.js                    # Entry point (export app untuk Vercel)
 ├── package.json
 └── README.md
-```
+
 Cara Menjalankan
 Clone repository dan buka folder 0224_KosKita_PWS di VS Code:
 
