@@ -10,7 +10,7 @@ exports.getAll = async (req, res, next) => {
     if (status) where.status = status;
     if (req.user.role === 'Penghuni') where.userId = req.user.id;
     if (q) {
-      where[Op.or] = [{ noHp: { [Op.iLike]: `%${q}%` } }];
+      where[Op.or] = [{ noHp: { [Op.iLike]: `%${q.trim()}%` } }];
     }
     const data = await Penghuni.findAll({
       where,
@@ -48,22 +48,37 @@ exports.create = async (req, res, next) => {
   const t = await sequelize.transaction();
   try {
     const { userId, kamarId, noHp, tanggalMasuk } = req.body;
-    if (!userId || !kamarId || !noHp || !tanggalMasuk) {
+    const noHpTrim = typeof noHp === 'string' ? noHp.trim() : '';
+
+    if (!userId || !kamarId || !noHpTrim || !tanggalMasuk) {
       await t.rollback();
       return res.status(400).json({ message: 'userId, kamarId, noHp, dan tanggalMasuk wajib diisi' });
     }
-    const kamar = await Kamar.findByPk(kamarId, { transaction: t });
-    if (!kamar || kamar.status !== 'Kosong') {
+
+    const user = await User.findByPk(userId, { transaction: t });
+    if (!user) {
       await t.rollback();
-      return res.status(409).json({ message: 'Kamar tidak tersedia atau sedang terisi/nonaktif' });
+      return res.status(404).json({ message: 'User tidak ditemukan' });
     }
+
+    const kamar = await Kamar.findByPk(kamarId, { transaction: t });
+    if (!kamar) {
+      await t.rollback();
+      return res.status(404).json({ message: 'Kamar tidak ditemukan' });
+    }
+    if (kamar.status !== 'Kosong') {
+      await t.rollback();
+      return res.status(409).json({ message: 'Kamar sedang terisi atau nonaktif' });
+    }
+
     const existing = await Penghuni.findOne({ where: { userId }, transaction: t });
     if (existing) {
       await t.rollback();
       return res.status(409).json({ message: 'User sudah terdaftar sebagai penghuni' });
     }
+
     const penghuni = await Penghuni.create(
-      { userId, kamarId, noHp, tanggalMasuk, status: 'Aktif' },
+      { userId, kamarId, noHp: noHpTrim, tanggalMasuk, status: 'Aktif' },
       { transaction: t }
     );
     await kamar.update({ status: 'Terisi' }, { transaction: t });
@@ -83,20 +98,35 @@ exports.update = async (req, res, next) => {
       await t.rollback();
       return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
     }
+
     const { kamarId, noHp, tanggalMasuk } = req.body;
+    let nextNoHp = penghuni.noHp;
+    if (noHp !== undefined) {
+      if (typeof noHp !== 'string' || !noHp.trim()) {
+        await t.rollback();
+        return res.status(400).json({ message: 'noHp tidak boleh kosong' });
+      }
+      nextNoHp = noHp.trim();
+    }
+
     if (kamarId && Number(kamarId) !== penghuni.kamarId) {
       const kamarBaru = await Kamar.findByPk(kamarId, { transaction: t });
-      if (!kamarBaru || kamarBaru.status !== 'Kosong') {
+      if (!kamarBaru) {
         await t.rollback();
-        return res.status(409).json({ message: 'Kamar tujuan tidak tersedia' });
+        return res.status(404).json({ message: 'Kamar tujuan tidak ditemukan' });
+      }
+      if (kamarBaru.status !== 'Kosong') {
+        await t.rollback();
+        return res.status(409).json({ message: 'Kamar tujuan sedang terisi atau nonaktif' });
       }
       await Kamar.update({ status: 'Kosong' }, { where: { id: penghuni.kamarId }, transaction: t });
       await kamarBaru.update({ status: 'Terisi' }, { transaction: t });
     }
+
     await penghuni.update(
       {
         kamarId: kamarId ?? penghuni.kamarId,
-        noHp: noHp ?? penghuni.noHp,
+        noHp: nextNoHp,
         tanggalMasuk: tanggalMasuk ?? penghuni.tanggalMasuk,
       },
       { transaction: t }
@@ -117,6 +147,11 @@ exports.tandaiKeluar = async (req, res, next) => {
       await t.rollback();
       return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
     }
+    if (penghuni.status === 'Keluar') {
+      await t.rollback();
+      return res.status(409).json({ message: 'Penghuni sudah berstatus Keluar' });
+    }
+
     const { tanggalKeluar } = req.body;
     if (!tanggalKeluar) {
       await t.rollback();
@@ -126,6 +161,7 @@ exports.tandaiKeluar = async (req, res, next) => {
       await t.rollback();
       return res.status(400).json({ message: 'Tanggal keluar tidak boleh lebih awal dari tanggal masuk' });
     }
+
     await penghuni.update({ status: 'Keluar', tanggalKeluar }, { transaction: t });
     await Kamar.update({ status: 'Kosong' }, { where: { id: penghuni.kamarId }, transaction: t });
     await t.commit();

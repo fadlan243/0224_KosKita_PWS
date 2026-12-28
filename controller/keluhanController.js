@@ -1,15 +1,23 @@
 const { Op } = require('sequelize');
 const { Keluhan, Penghuni, User, Kamar } = require('../models');
 
+const VALID_STATUS = ['Baru', 'Diproses', 'Selesai'];
+
 exports.getAll = async (req, res, next) => {
   try {
     const { q, status } = req.query;
     const where = {};
-    if (status) where.status = status;
+    if (status) {
+      if (!VALID_STATUS.includes(status)) {
+        return res.status(400).json({ message: 'Status keluhan harus Baru, Diproses, atau Selesai' });
+      }
+      where.status = status;
+    }
     if (q) {
+      const keyword = q.trim();
       where[Op.or] = [
-        { judul: { [Op.iLike]: `%${q}%` } },
-        { isi: { [Op.iLike]: `%${q}%` } },
+        { judul: { [Op.iLike]: `%${keyword}%` } },
+        { isi: { [Op.iLike]: `%${keyword}%` } },
       ];
     }
 
@@ -54,7 +62,8 @@ exports.create = async (req, res, next) => {
     if (!penghuni) {
       return res.status(404).json({ message: 'Data penghuni tidak ditemukan untuk akun ini' });
     }
-    const { judul, isi } = req.body;
+    const judul = typeof req.body.judul === 'string' ? req.body.judul.trim() : '';
+    const isi = typeof req.body.isi === 'string' ? req.body.isi.trim() : '';
     if (!judul || !isi) {
       return res.status(400).json({ message: 'judul dan isi wajib diisi' });
     }
@@ -83,12 +92,31 @@ exports.update = async (req, res, next) => {
         return res.status(400).json({ message: 'Keluhan yang sudah diproses tidak dapat diubah' });
       }
       const { judul, isi } = req.body;
-      await data.update({ judul: judul ?? data.judul, isi: isi ?? data.isi });
+      let nextJudul = data.judul;
+      let nextIsi = data.isi;
+
+      if (judul !== undefined) {
+        if (typeof judul !== 'string' || !judul.trim()) {
+          return res.status(400).json({ message: 'judul tidak boleh kosong' });
+        }
+        nextJudul = judul.trim();
+      }
+      if (isi !== undefined) {
+        if (typeof isi !== 'string' || !isi.trim()) {
+          return res.status(400).json({ message: 'isi tidak boleh kosong' });
+        }
+        nextIsi = isi.trim();
+      }
+
+      await data.update({ judul: nextJudul, isi: nextIsi });
     } else {
       const { status, tanggapan } = req.body;
+      if (status !== undefined && !VALID_STATUS.includes(status)) {
+        return res.status(400).json({ message: 'Status keluhan harus Baru, Diproses, atau Selesai' });
+      }
       await data.update({
         status: status ?? data.status,
-        tanggapan: tanggapan ?? data.tanggapan,
+        tanggapan: typeof tanggapan === 'string' ? tanggapan.trim() : data.tanggapan,
       });
     }
     return res.status(200).json({ message: 'Keluhan berhasil diperbarui', data });

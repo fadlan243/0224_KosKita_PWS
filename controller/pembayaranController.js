@@ -68,15 +68,37 @@ exports.create = async (req, res, next) => {
     if (!penghuniId || !bulan || !tahun || !jumlah) {
       return res.status(400).json({ message: 'penghuniId, bulan, tahun, dan jumlah wajib diisi' });
     }
-    const exists = await Pembayaran.findOne({ where: { penghuniId, bulan, tahun } });
+
+    const bulanNum = Number(bulan);
+    const tahunNum = Number(tahun);
+    const jumlahNum = Number(jumlah);
+    if (!Number.isInteger(bulanNum) || bulanNum < 1 || bulanNum > 12) {
+      return res.status(400).json({ message: 'bulan harus berupa angka bulat antara 1 sampai 12' });
+    }
+    if (!Number.isInteger(tahunNum) || tahunNum < 2000) {
+      return res.status(400).json({ message: 'tahun tidak valid' });
+    }
+    if (Number.isNaN(jumlahNum) || jumlahNum <= 0) {
+      return res.status(400).json({ message: 'jumlah harus lebih dari 0' });
+    }
+
+    const penghuni = await Penghuni.findByPk(penghuniId);
+    if (!penghuni) {
+      return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
+    }
+
+    const exists = await Pembayaran.findOne({
+      where: { penghuniId, bulan: bulanNum, tahun: tahunNum },
+    });
     if (exists) {
       return res.status(409).json({ message: 'Tagihan untuk bulan dan tahun tersebut sudah ada' });
     }
+
     const data = await Pembayaran.create({
       penghuniId,
-      bulan,
-      tahun,
-      jumlah,
+      bulan: bulanNum,
+      tahun: tahunNum,
+      jumlah: jumlahNum,
       status: 'Belum',
       alasanPenolakan: null,
     });

@@ -6,9 +6,10 @@ exports.getAll = async (req, res, next) => {
     const { q } = req.query;
     const where = {};
     if (q) {
+      const keyword = q.trim();
       where[Op.or] = [
-        { judul: { [Op.iLike]: `%${q}%` } },
-        { isi: { [Op.iLike]: `%${q}%` } },
+        { judul: { [Op.iLike]: `%${keyword}%` } },
+        { isi: { [Op.iLike]: `%${keyword}%` } },
       ];
     }
     const data = await Pengumuman.findAll({
@@ -36,7 +37,8 @@ exports.getById = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    const { judul, isi } = req.body;
+    const judul = typeof req.body.judul === 'string' ? req.body.judul.trim() : '';
+    const isi = typeof req.body.isi === 'string' ? req.body.isi.trim() : '';
     if (!judul || !isi) {
       return res.status(400).json({ message: 'judul dan isi wajib diisi' });
     }
@@ -55,8 +57,25 @@ exports.update = async (req, res, next) => {
   try {
     const data = await Pengumuman.findByPk(req.params.id);
     if (!data) return res.status(404).json({ message: 'Pengumuman tidak ditemukan' });
+
     const { judul, isi } = req.body;
-    await data.update({ judul: judul ?? data.judul, isi: isi ?? data.isi });
+    let nextJudul = data.judul;
+    let nextIsi = data.isi;
+
+    if (judul !== undefined) {
+      if (typeof judul !== 'string' || !judul.trim()) {
+        return res.status(400).json({ message: 'judul tidak boleh kosong' });
+      }
+      nextJudul = judul.trim();
+    }
+    if (isi !== undefined) {
+      if (typeof isi !== 'string' || !isi.trim()) {
+        return res.status(400).json({ message: 'isi tidak boleh kosong' });
+      }
+      nextIsi = isi.trim();
+    }
+
+    await data.update({ judul: nextJudul, isi: nextIsi });
     return res.status(200).json({ message: 'Pengumuman berhasil diperbarui', data });
   } catch (err) {
     next(err);
