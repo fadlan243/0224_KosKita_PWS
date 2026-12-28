@@ -179,7 +179,11 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 
 Commit dan push perubahan ke GitHub, lalu hubungkan/redeploy di project Vercel. Pastikan environment variables (`POSTGRES_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_EXPIRES`, `JWT_REFRESH_EXPIRES`) sudah diisi di dashboard Vercel. Express app diekspor melalui `module.exports = app`.
 
-Akses `https://DOMAIN-VERCEL-ANDA/api-docs` dan `/openapi.json`. Aset Swagger UI versi 5.36.0 dimuat dari jsDelivr sehingga tidak memerlukan dependensi npm tambahan.
+- **Base URL API:** https://0224-kos-kita-pws.vercel.app
+- **Dokumentasi Swagger:** https://0224-kos-kita-pws.vercel.app/api-docs
+- **OpenAPI JSON:** https://0224-kos-kita-pws.vercel.app/openapi.json
+
+Aset Swagger UI versi 5.36.0 dimuat dari jsDelivr sehingga tidak memerlukan dependensi npm tambahan.
 
 ## Smoke Test
 
