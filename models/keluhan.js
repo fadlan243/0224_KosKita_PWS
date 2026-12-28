@@ -19,6 +19,7 @@ const Keluhan = sequelize.define(
     tableName: 'keluhan',
     timestamps: true,
     updatedAt: false,
+    paranoid: true,
   }
 );
 
