@@ -2,18 +2,28 @@ const { Op } = require('sequelize');
 const { Pembayaran, Penghuni, User, Kamar } = require('../models');
 const { uploadToSupabase } = require('../config/supabase');
 
+const MAX_JUMLAH = 3000000;
+const VALID_STATUS = ['Belum', 'Menunggu', 'Lunas'];
+
 exports.getAll = async (req, res, next) => {
   try {
     const { q, status, bulan, tahun } = req.query;
     const where = {};
-    if (status) where.status = status;
+
+    if (status) {
+      if (!VALID_STATUS.includes(status)) {
+        return res.status(400).json({ message: 'Status harus Belum, Menunggu, atau Lunas' });
+      }
+      where.status = status;
+    }
     if (bulan) where.bulan = bulan;
     if (tahun) where.tahun = tahun;
 
     if (q) {
+      const keyword = q.trim();
       where[Op.or] = [
-        { '$Penghuni.User.nama$': { [Op.iLike]: `%${q}%` } },
-        { '$Penghuni.Kamar.nomorKamar$': { [Op.iLike]: `%${q}%` } },
+        { '$Penghuni.User.nama$': { [Op.iLike]: `%${keyword}%` } },
+        { '$Penghuni.Kamar.nomorKamar$': { [Op.iLike]: `%${keyword}%` } },
       ];
     }
 
@@ -31,7 +41,10 @@ exports.getAll = async (req, res, next) => {
     const data = await Pembayaran.findAll({
       where,
       include: [includePenghuni],
-      order: [['tahun', 'DESC'], ['bulan', 'DESC']],
+      order: [
+        ['tahun', 'DESC'],
+        ['bulan', 'DESC'],
+      ],
     });
     return res.status(200).json({ data });
   } catch (err) {
@@ -64,8 +77,8 @@ exports.getById = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    const { penghuniId, bulan, tahun, jumlah } = req.body;
-    if (!penghuniId || !bulan || !tahun || !jumlah) {
+    const { penghuniId, bulan, tahun, jumlah } = req.body || {};
+    if (penghuniId === undefined || bulan === undefined || tahun === undefined || jumlah === undefined) {
       return res.status(400).json({ message: 'penghuniId, bulan, tahun, dan jumlah wajib diisi' });
     }
 
@@ -78,8 +91,10 @@ exports.create = async (req, res, next) => {
     if (!Number.isInteger(tahunNum) || tahunNum < 2000) {
       return res.status(400).json({ message: 'tahun tidak valid' });
     }
-    if (Number.isNaN(jumlahNum) || jumlahNum <= 0) {
-      return res.status(400).json({ message: 'jumlah harus lebih dari 0' });
+    if (Number.isNaN(jumlahNum) || jumlahNum < 1 || jumlahNum > MAX_JUMLAH) {
+      return res.status(400).json({
+        message: 'jumlah pembayaran harus berupa angka antara Rp1 sampai Rp3.000.000',
+      });
     }
 
     const penghuni = await Penghuni.findByPk(penghuniId);
@@ -112,12 +127,65 @@ exports.update = async (req, res, next) => {
   try {
     const data = await Pembayaran.findByPk(req.params.id);
     if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
-    const { bulan, tahun, jumlah, status } = req.body;
+
+    const { bulan, tahun, jumlah, status } = req.body || {};
+
+    let nextBulan = data.bulan;
+    if (bulan !== undefined) {
+      const bulanNum = Number(bulan);
+      if (!Number.isInteger(bulanNum) || bulanNum < 1 || bulanNum > 12) {
+        return res.status(400).json({ message: 'bulan harus berupa angka bulat antara 1 sampai 12' });
+      }
+      nextBulan = bulanNum;
+    }
+
+    let nextTahun = data.tahun;
+    if (tahun !== undefined) {
+      const tahunNum = Number(tahun);
+      if (!Number.isInteger(tahunNum) || tahunNum < 2000) {
+        return res.status(400).json({ message: 'tahun tidak valid' });
+      }
+      nextTahun = tahunNum;
+    }
+
+    if (nextBulan !== data.bulan || nextTahun !== data.tahun) {
+      const exists = await Pembayaran.findOne({
+        where: {
+          penghuniId: data.penghuniId,
+          bulan: nextBulan,
+          tahun: nextTahun,
+          id: { [Op.ne]: data.id },
+        },
+      });
+      if (exists) {
+        return res.status(409).json({ message: 'Tagihan untuk bulan dan tahun tersebut sudah ada' });
+      }
+    }
+
+    let nextJumlah = data.jumlah;
+    if (jumlah !== undefined) {
+      const jumlahNum = Number(jumlah);
+      if (Number.isNaN(jumlahNum) || jumlahNum < 1 || jumlahNum > MAX_JUMLAH) {
+        return res.status(400).json({
+          message: 'jumlah pembayaran harus berupa angka antara Rp1 sampai Rp3.000.000',
+        });
+      }
+      nextJumlah = jumlahNum;
+    }
+
+    let nextStatus = data.status;
+    if (status !== undefined) {
+      if (!VALID_STATUS.includes(status)) {
+        return res.status(400).json({ message: 'Status harus Belum, Menunggu, atau Lunas' });
+      }
+      nextStatus = status;
+    }
+
     await data.update({
-      bulan: bulan ?? data.bulan,
-      tahun: tahun ?? data.tahun,
-      jumlah: jumlah ?? data.jumlah,
-      status: status ?? data.status,
+      bulan: nextBulan,
+      tahun: nextTahun,
+      jumlah: nextJumlah,
+      status: nextStatus,
     });
     return res.status(200).json({ message: 'Tagihan berhasil diperbarui', data });
   } catch (err) {
@@ -129,6 +197,13 @@ exports.remove = async (req, res, next) => {
   try {
     const data = await Pembayaran.findByPk(req.params.id);
     if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
+
+    if (data.status !== 'Belum') {
+      return res.status(409).json({
+        message: 'Tagihan dengan status Menunggu atau Lunas tidak boleh dihapus',
+      });
+    }
+
     await data.destroy();
     return res.status(200).json({ message: 'Tagihan berhasil dihapus' });
   } catch (err) {
@@ -143,6 +218,11 @@ exports.uploadBukti = async (req, res, next) => {
     if (data.Penghuni.userId !== req.user.id) {
       return res.status(403).json({ message: 'Akses ditolak' });
     }
+    if (data.Penghuni.status === 'Keluar') {
+      return res.status(403).json({
+        message: 'Penghuni yang sudah keluar tidak dapat mengunggah bukti pembayaran',
+      });
+    }
     if (!req.file) {
       return res.status(400).json({ message: 'File bukti transfer wajib diunggah' });
     }
@@ -153,7 +233,7 @@ exports.uploadBukti = async (req, res, next) => {
       buktiPath,
       tanggalBayar: new Date(),
       status: 'Menunggu',
-      alasanPenolakan: null, // Reset alasan penolakan saat upload ulang
+      alasanPenolakan: null,
     });
     return res.status(200).json({ message: 'Bukti transfer berhasil diunggah', data });
   } catch (err) {
@@ -165,20 +245,15 @@ exports.verifikasi = async (req, res, next) => {
   try {
     const data = await Pembayaran.findByPk(req.params.id);
     if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
-    const { status, alasanPenolakan } = req.body; // 'Lunas' atau 'Belum'
 
+    const { status } = req.body || {}; // 'Lunas' atau 'Belum'
     if (!['Lunas', 'Belum'].includes(status)) {
       return res.status(400).json({ message: 'Status verifikasi harus Lunas atau Belum' });
-    }
-    if (status === 'Belum' && (!alasanPenolakan || !alasanPenolakan.trim())) {
-      return res.status(400).json({
-        message: 'Alasan penolakan wajib diisi saat menolak bukti pembayaran',
-      });
     }
 
     await data.update({
       status,
-      alasanPenolakan: status === 'Belum' ? alasanPenolakan.trim() : null,
+      alasanPenolakan: null,
     });
     return res.status(200).json({
       message:
