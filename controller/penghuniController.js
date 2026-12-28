@@ -3,6 +3,15 @@ const { sequelize, Penghuni, Kamar, User, Pembayaran, Keluhan } = require('../mo
 
 const userAttrs = ['id', 'nama', 'email', 'role'];
 
+const isFutureDate = (dateStr) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const inputDate = new Date(dateStr);
+  if (Number.isNaN(inputDate.getTime())) return 'INVALID';
+  inputDate.setHours(0, 0, 0, 0);
+  return inputDate > today;
+};
+
 exports.getAll = async (req, res, next) => {
   try {
     const { q, status } = req.query;
@@ -10,7 +19,12 @@ exports.getAll = async (req, res, next) => {
     if (status) where.status = status;
     if (req.user.role === 'Penghuni') where.userId = req.user.id;
     if (q) {
-      where[Op.or] = [{ noHp: { [Op.iLike]: `%${q.trim()}%` } }];
+      const keyword = q.trim();
+      where[Op.or] = [
+        { noHp: { [Op.iLike]: `%${keyword}%` } },
+        { '$User.nama$': { [Op.iLike]: `%${keyword}%` } },
+        { '$Kamar.nomorKamar$': { [Op.iLike]: `%${keyword}%` } },
+      ];
     }
     const data = await Penghuni.findAll({
       where,
@@ -47,12 +61,25 @@ exports.getById = async (req, res, next) => {
 exports.create = async (req, res, next) => {
   const t = await sequelize.transaction();
   try {
-    const { userId, kamarId, noHp, tanggalMasuk } = req.body;
+    const { userId, kamarId, noHp, tanggalMasuk } = req.body || {};
     const noHpTrim = typeof noHp === 'string' ? noHp.trim() : '';
 
     if (!userId || !kamarId || !noHpTrim || !tanggalMasuk) {
       await t.rollback();
       return res.status(400).json({ message: 'userId, kamarId, noHp, dan tanggalMasuk wajib diisi' });
+    }
+    if (!/^\d+$/.test(noHpTrim)) {
+      await t.rollback();
+      return res.status(400).json({ message: 'noHp hanya boleh berisi angka' });
+    }
+    const futureCheck = isFutureDate(tanggalMasuk);
+    if (futureCheck === 'INVALID') {
+      await t.rollback();
+      return res.status(400).json({ message: 'Format tanggalMasuk tidak valid' });
+    }
+    if (futureCheck === true) {
+      await t.rollback();
+      return res.status(400).json({ message: 'tanggalMasuk tidak boleh melebihi tanggal hari ini' });
     }
 
     const user = await User.findByPk(userId, { transaction: t });
@@ -99,14 +126,33 @@ exports.update = async (req, res, next) => {
       return res.status(404).json({ message: 'Penghuni tidak ditemukan' });
     }
 
-    const { kamarId, noHp, tanggalMasuk } = req.body;
+    const { kamarId, noHp, tanggalMasuk } = req.body || {};
     let nextNoHp = penghuni.noHp;
     if (noHp !== undefined) {
       if (typeof noHp !== 'string' || !noHp.trim()) {
         await t.rollback();
         return res.status(400).json({ message: 'noHp tidak boleh kosong' });
       }
-      nextNoHp = noHp.trim();
+      const trimmed = noHp.trim();
+      if (!/^\d+$/.test(trimmed)) {
+        await t.rollback();
+        return res.status(400).json({ message: 'noHp hanya boleh berisi angka' });
+      }
+      nextNoHp = trimmed;
+    }
+
+    let nextTanggalMasuk = penghuni.tanggalMasuk;
+    if (tanggalMasuk !== undefined) {
+      const futureCheck = isFutureDate(tanggalMasuk);
+      if (futureCheck === 'INVALID') {
+        await t.rollback();
+        return res.status(400).json({ message: 'Format tanggalMasuk tidak valid' });
+      }
+      if (futureCheck === true) {
+        await t.rollback();
+        return res.status(400).json({ message: 'tanggalMasuk tidak boleh melebihi tanggal hari ini' });
+      }
+      nextTanggalMasuk = tanggalMasuk;
     }
 
     if (kamarId && Number(kamarId) !== penghuni.kamarId) {
@@ -127,7 +173,7 @@ exports.update = async (req, res, next) => {
       {
         kamarId: kamarId ?? penghuni.kamarId,
         noHp: nextNoHp,
-        tanggalMasuk: tanggalMasuk ?? penghuni.tanggalMasuk,
+        tanggalMasuk: nextTanggalMasuk,
       },
       { transaction: t }
     );
@@ -152,7 +198,7 @@ exports.tandaiKeluar = async (req, res, next) => {
       return res.status(409).json({ message: 'Penghuni sudah berstatus Keluar' });
     }
 
-    const { tanggalKeluar } = req.body;
+    const { tanggalKeluar } = req.body || {};
     if (!tanggalKeluar) {
       await t.rollback();
       return res.status(400).json({ message: 'tanggalKeluar wajib diisi' });
