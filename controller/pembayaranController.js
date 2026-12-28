@@ -246,6 +246,12 @@ exports.verifikasi = async (req, res, next) => {
     const data = await Pembayaran.findByPk(req.params.id);
     if (!data) return res.status(404).json({ message: 'Tagihan tidak ditemukan' });
 
+    if (data.status !== 'Menunggu' || !data.buktiPath) {
+      return res.status(409).json({
+        message: 'Pembayaran hanya dapat diverifikasi setelah bukti transfer diunggah (status Menunggu)',
+      });
+    }
+
     const { status } = req.body || {}; // 'Lunas' atau 'Belum'
     if (!['Lunas', 'Belum'].includes(status)) {
       return res.status(400).json({ message: 'Status verifikasi harus Lunas atau Belum' });
