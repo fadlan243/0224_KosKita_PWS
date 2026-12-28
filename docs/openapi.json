@@ -461,6 +461,36 @@
           "404": { "description": "Keluhan tidak ditemukan" }
         }
       }
+    },
+    "/pengumuman": {
+      "get": { "tags": ["Pengumuman"], "summary": "Ambil daftar pengumuman", "responses": { "200": { "description": "Berhasil" } } },
+      "post": {
+        "tags": ["Pengumuman"],
+        "summary": "Buat pengumuman baru (Pemilik)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["judul", "isi"],
+                "properties": {
+                  "judul": { "type": "string", "example": "Jadwal Kerja Bakti" },
+                  "isi": { "type": "string", "example": "Kerja bakti akan dilaksanakan hari Minggu pukul 07.00." }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Pengumuman dibuat" } }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Ringkasan Pemilik atau Beranda Penghuni",
+        "responses": { "200": { "description": "Berhasil" } }
+      }
     }
   }
 }
