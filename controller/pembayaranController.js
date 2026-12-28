@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { Pembayaran, Penghuni, User, Kamar } = require('../models');
+const { uploadToSupabase } = require('../config/supabase');
 
 exports.getAll = async (req, res, next) => {
   try {
@@ -123,8 +124,11 @@ exports.uploadBukti = async (req, res, next) => {
     if (!req.file) {
       return res.status(400).json({ message: 'File bukti transfer wajib diunggah' });
     }
+
+    const buktiPath = await uploadToSupabase(req.file, 'bukti');
+
     await data.update({
-      buktiPath: `/uploads/${req.file.filename}`,
+      buktiPath,
       tanggalBayar: new Date(),
       status: 'Menunggu',
       alasanPenolakan: null, // Reset alasan penolakan saat upload ulang

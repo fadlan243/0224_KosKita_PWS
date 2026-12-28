@@ -1,5 +1,6 @@
 const { Op } = require('sequelize');
 const { Kamar, Penghuni } = require('../models');
+const { uploadToSupabase } = require('../config/supabase');
 
 exports.getAll = async (req, res, next) => {
   try {
@@ -40,7 +41,12 @@ exports.create = async (req, res, next) => {
     if (exists) {
       return res.status(409).json({ message: 'Nomor kamar sudah digunakan' });
     }
-    const fotoPath = req.file ? `/uploads/${req.file.filename}` : null;
+
+    let fotoPath = null;
+    if (req.file) {
+      fotoPath = await uploadToSupabase(req.file, 'kamar');
+    }
+
     const kamar = await Kamar.create({
       nomorKamar,
       tipe,
@@ -65,7 +71,12 @@ exports.update = async (req, res, next) => {
       const exists = await Kamar.findOne({ where: { nomorKamar } });
       if (exists) return res.status(409).json({ message: 'Nomor kamar sudah digunakan' });
     }
-    const fotoPath = req.file ? `/uploads/${req.file.filename}` : kamar.fotoPath;
+
+    let fotoPath = kamar.fotoPath;
+    if (req.file) {
+      fotoPath = await uploadToSupabase(req.file, 'kamar');
+    }
+
     await kamar.update({
       nomorKamar: nomorKamar ?? kamar.nomorKamar,
       tipe: tipe ?? kamar.tipe,
