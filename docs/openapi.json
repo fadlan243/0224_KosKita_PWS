@@ -358,6 +358,20 @@
         }
       }
     },
+    "/pembayaran/{id}": {
+      "delete": {
+        "tags": ["Pembayaran"],
+        "summary": "Hapus tagihan (Pemilik, hanya status Belum)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Tagihan berhasil dihapus" },
+          "404": { "description": "Tagihan tidak ditemukan" },
+          "409": { "description": "Tagihan dengan status Menunggu atau Lunas tidak boleh dihapus" }
+        }
+      }
+    },
     "/keluhan": {
       "get": { "tags": ["Keluhan"], "summary": "Ambil daftar keluhan", "responses": { "200": { "description": "Berhasil" } } },
       "post": {
